@@ -61,3 +61,17 @@ GOOGLE_SHEET_RANGE=Sheet1!A:E
 - `GET /api/filters` — Daftar kegiatan, daftar tahun, jumlah sertifikat terindeks, mode sumber data, dan waktu sinkronisasi terakhir.
 - `GET /api/certificates?q=nama&kegiatan=...&tahun=...` — Pencarian sertifikat (wajib `q` minimal 3 karakter).
 - `POST /api/cache/refresh` — Memaksa sinkronisasi ulang cache dari Google Drive / Sheets (kirim header `x-refresh-token` jika `CACHE_REFRESH_TOKEN` diatur).
+
+## Deploy ke Vercel
+
+Proyek ini sudah otomatis mendukung **Vercel Serverless Functions** (deteksi preset Nitro otomatis) dan Edge CDN caching (`s-maxage` + `stale-while-revalidate`).
+
+1. Buka [Vercel Dashboard](https://vercel.com/new) dan impor repository GitHub `pujisubarkah/sertifikat`.
+2. Framework Preset otomatis terdeteksi sebagai **Nuxt.js** (Build Command: `npm run build`).
+3. Tambahkan **Environment Variables** berikut sebelum klik **Deploy**:
+   - `GOOGLE_API_KEY` — API Key Google Cloud Anda (Google Drive API aktif)
+   - `GOOGLE_DRIVE_FOLDER_ID` — `1qh7ROIvKxSc9aBGvDnTFzy3MdXCeh_7G`
+   - `GOOGLE_DRIVE_FOLDER_NAME` — `E-Sertifikat Peserta Webinar 2025`
+   - `GOOGLE_DRIVE_FOLDER_YEAR` — `2025`
+   - `CACHE_TTL_SECONDS` — `300` *(opsional)*
+4. Klik **Deploy**.

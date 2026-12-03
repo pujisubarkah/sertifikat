@@ -27,6 +27,13 @@ export default defineEventHandler(async (event): Promise<SearchCertificatesRespo
       tahun
     )
 
+    const ttl = Math.min(snapshot.cacheTtlSeconds, 180)
+    setResponseHeader(
+      event,
+      'Cache-Control',
+      `public, max-age=15, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}`
+    )
+
     return {
       query: rawQuery,
       kegiatan: kegiatan || 'all',
