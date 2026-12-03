@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-white text-[#24262D] antialiased;
+  }
+}
+
+/* Background Hero ala lan.go.id: gelap-biru institusional dengan gradasi #1A1A1A / #1F4D7A -> #3781C7 */
+.lan-hero-bg {
+  background-color: #1a1a1a;
+  background-image:
+    radial-gradient(ellipse 80% 70% at 85% 15%, rgba(55, 129, 199, 0.42), transparent 65%),
+    radial-gradient(ellipse 60% 60% at 12% 85%, rgba(242, 189, 29, 0.14), transparent 60%),
+    linear-gradient(125deg, #152b44 0%, #1f4d7a 48%, #235787 76%, #3781c7 100%);
+}
+
+.lan-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.lan-ticker-bg {
+  background-image: linear-gradient(90deg, #1f4d7a 0%, #235787 45%, #3781c7 100%);
+}
