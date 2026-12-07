@@ -34,16 +34,21 @@ Buka `http://localhost:3000`.
 
 ```env
 GOOGLE_API_KEY=your_api_key_here
-GOOGLE_DRIVE_FOLDER_ID=1qh7ROIvKxSc9aBGvDnTFzy3MdXCeh_7G
-GOOGLE_DRIVE_FOLDER_NAME=E-Sertifikat Peserta Webinar 2025
-GOOGLE_DRIVE_FOLDER_YEAR=2025
+GOOGLE_DRIVE_FOLDER_ID=1Knnan0fCb02Fx9Q8amh7M9L7cm272DI3
+GOOGLE_DRIVE_FOLDER_NAME=Sertifikat
+GOOGLE_DRIVE_FOLDER_YEAR=
 ```
+
+Struktur subfolder di dalam folder `Sertifikat` otomatis dikenali sebagai filter **Kegiatan**, **Tahun**, dan **Folder A-Z**, misalnya:
+- `Sertifikat/2026/Webinar Nasional AI/Budi Santoso.pdf`
+- `Sertifikat/Webinar Nasional AI 2026/A-E/Budi Santoso.pdf`
+- `Sertifikat/Workshop Pelayanan Publik 2025/Siti Aminah.pdf`
 
 ### Opsi B: Banyak Folder Google Drive (Multi Kegiatan / Tahun)
 
 ```env
 GOOGLE_API_KEY=your_api_key_here
-GOOGLE_DRIVE_FOLDERS=[{"folderId":"1qh7ROIvKxSc9aBGvDnTFzy3MdXCeh_7G","kegiatan":"Webinar 2025","tahun":"2025"},{"folderId":"FOLDER_ID_LAIN","kegiatan":"Workshop 2024","tahun":"2024"}]
+GOOGLE_DRIVE_FOLDERS=[{"folderId":"1Knnan0fCb02Fx9Q8amh7M9L7cm272DI3","kegiatan":"Sertifikat","tahun":""}]
 ```
 
 ### Opsi C: Google Sheets
@@ -70,8 +75,8 @@ Proyek ini sudah otomatis mendukung **Vercel Serverless Functions** (deteksi pre
 2. Framework Preset otomatis terdeteksi sebagai **Nuxt.js** (Build Command: `npm run build`).
 3. Tambahkan **Environment Variables** berikut sebelum klik **Deploy**:
    - `GOOGLE_API_KEY` — API Key Google Cloud Anda (Google Drive API aktif)
-   - `GOOGLE_DRIVE_FOLDER_ID` — `1qh7ROIvKxSc9aBGvDnTFzy3MdXCeh_7G`
-   - `GOOGLE_DRIVE_FOLDER_NAME` — `E-Sertifikat Peserta Webinar 2025`
-   - `GOOGLE_DRIVE_FOLDER_YEAR` — `2025`
+   - `GOOGLE_DRIVE_FOLDER_ID` — `1Knnan0fCb02Fx9Q8amh7M9L7cm272DI3`
+   - `GOOGLE_DRIVE_FOLDER_NAME` — `Sertifikat`
+   - `GOOGLE_DRIVE_FOLDER_YEAR` — *(kosongkan agar otomatis baca dari nama subfolder tahun/kegiatan)*
    - `CACHE_TTL_SECONDS` — `300` *(opsional)*
 4. Klik **Deploy**.

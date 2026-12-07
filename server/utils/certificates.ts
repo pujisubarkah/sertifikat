@@ -60,6 +60,10 @@ function isAlphabetBucketFolder(name: string): boolean {
   return /^[A-Z]\s*[-–]\s*[A-Z]$/i.test(trimmed) || /^[A-Z]$/i.test(trimmed)
 }
 
+function isYearOnlyFolder(name: string): boolean {
+  return /^20\d{2}$/.test(name.trim())
+}
+
 function cleanParticipantNameFromFileName(fileName: string): string {
   // Hilangkan ekstensi file umum
   let cleaned = fileName.replace(/\.(pdf|png|jpe?g|webp)$/i, '')
@@ -218,7 +222,8 @@ async function fetchFromGoogleDrive(
       await Promise.all(
         batch.map((sub) => {
           const isBucket = isAlphabetBucketFolder(sub.name)
-          const nextKegiatan = isBucket ? kegiatan : sub.name
+          const isYearFolder = isYearOnlyFolder(sub.name)
+          const nextKegiatan = isBucket || isYearFolder ? kegiatan : sub.name
           const nextTahun = isBucket ? tahun : extractYearFromText(sub.name) || tahun
           const nextGroup = isBucket ? sub.name : folderGroup
           return traverseFolder(sub.id, nextKegiatan, nextTahun, depth + 1, nextGroup)
