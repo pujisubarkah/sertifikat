@@ -13,6 +13,10 @@ interface GoogleDriveFileItem {
   mimeType: string
   webViewLink?: string
   webContentLink?: string
+  shortcutDetails?: {
+    targetId?: string
+    targetMimeType?: string
+  }
 }
 
 interface GoogleDriveListResponse {
@@ -35,6 +39,7 @@ export interface CertificateSnapshot {
 }
 
 const FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder'
+const SHORTCUT_MIME_TYPE = 'application/vnd.google-apps.shortcut'
 const MAX_DRIVE_DEPTH = 4
 
 let cachedSnapshot: CertificateSnapshot | null = null
@@ -79,6 +84,57 @@ function cleanParticipantNameFromFileName(fileName: string): string {
   return cleaned || fileName
 }
 
+function parseCertificateFileName(
+  fileName: string,
+  fallbackKegiatan: string,
+  fallbackTahun: string
+): { name: string; kegiatan: string; tahun: string } {
+  const withoutExt = fileName
+    .replace(/\.(pdf|png|jpe?g|webp)$/i, '')
+    .replace(/_+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  const isGenericKegiatan = /^(e[\s-]?)?sertifikat$/i.test(fallbackKegiatan.trim())
+
+  // Pola umum: "Sertifikat JCLAIR 2026 - JC-0951 - NAMA PESERTA"
+  const structuredMatch = withoutExt.match(
+    /^(?:e[\s-]?)?sertifikat(?:\s+peserta)?\s+(.+?)\s+[-–]\s+[A-Z]{1,8}[-_ ]?\d{1,6}\s+[-–]\s+(.+)$/i
+  )
+
+  let name = cleanParticipantNameFromFileName(fileName)
+  let kegiatan = fallbackKegiatan
+
+  if (structuredMatch) {
+    const fileKegiatan = structuredMatch[1].trim()
+    const participantName = structuredMatch[2].trim()
+    if (participantName) {
+      name = participantName
+    }
+    if (fileKegiatan && (!kegiatan || isGenericKegiatan)) {
+      kegiatan = fileKegiatan
+    }
+  }
+
+  const tahun =
+    (fallbackTahun && fallbackTahun !== 'Lainnya' ? fallbackTahun : '') ||
+    extractYearFromText(kegiatan) ||
+    extractYearFromText(fileName) ||
+    'Lainnya'
+
+  return { name, kegiatan, tahun }
+}
+
+function extractDriveFolderId(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/)
+  if (folderMatch?.[1]) return folderMatch[1]
+  const idMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/)
+  if (idMatch?.[1]) return idMatch[1]
+  return trimmed
+}
+
 function extractDriveFileIdFromUrl(url: string): string | null {
   const patterns = [
     /\/file\/d\/([a-zA-Z0-9_-]+)/,
@@ -99,9 +155,9 @@ function parseDriveFoldersConfig(config: ReturnType<typeof useRuntimeConfig>): D
       const parsed = JSON.parse(rawJson)
       if (Array.isArray(parsed)) {
         return parsed
-          .filter((item) => item && typeof item.folderId === 'string' && item.folderId.trim())
+          .filter((item) => item && typeof item.folderId === 'string' && extractDriveFolderId(item.folderId))
           .map((item) => ({
-            folderId: item.folderId.trim(),
+            folderId: extractDriveFolderId(item.folderId),
             kegiatan: typeof item.kegiatan === 'string' ? item.kegiatan.trim() : undefined,
             tahun: item.tahun ? String(item.tahun).trim() : undefined
           }))
@@ -111,7 +167,9 @@ function parseDriveFoldersConfig(config: ReturnType<typeof useRuntimeConfig>): D
     }
   }
 
-  const singleId = String(process.env.GOOGLE_DRIVE_FOLDER_ID || config.googleDriveFolderId || '').trim()
+  const singleId = extractDriveFolderId(
+    String(process.env.GOOGLE_DRIVE_FOLDER_ID || config.googleDriveFolderId || '')
+  )
   if (singleId) {
     return [
       {
@@ -153,7 +211,7 @@ async function listDriveFolderChildren(
     url.searchParams.set('q', `'${folderId.replace(/'/g, "\\'")}' in parents and trashed = false`)
     url.searchParams.set(
       'fields',
-      'nextPageToken,files(id,name,mimeType,webViewLink,webContentLink)'
+      'nextPageToken,files(id,name,mimeType,webViewLink,webContentLink,shortcutDetails(targetId,targetMimeType))'
     )
     url.searchParams.set('pageSize', '1000')
     url.searchParams.set('includeItemsFromAllDrives', 'true')
@@ -194,17 +252,32 @@ async function fetchFromGoogleDrive(
     const subfolders: GoogleDriveFileItem[] = []
 
     for (const item of children) {
-      if (item.mimeType === FOLDER_MIME_TYPE) {
-        subfolders.push(item)
+      const isShortcut = item.mimeType === SHORTCUT_MIME_TYPE
+      const effectiveMimeType = isShortcut
+        ? item.shortcutDetails?.targetMimeType || ''
+        : item.mimeType
+      const effectiveId = isShortcut ? item.shortcutDetails?.targetId || '' : item.id
+
+      if (!effectiveId) continue
+
+      if (effectiveMimeType === FOLDER_MIME_TYPE) {
+        subfolders.push({
+          ...item,
+          id: effectiveId,
+          mimeType: FOLDER_MIME_TYPE
+        })
       } else {
-        const viewUrl = item.webViewLink || `https://drive.google.com/file/d/${item.id}/view`
-        const downloadUrl = `https://drive.google.com/uc?export=download&id=${item.id}`
+        const viewUrl = isShortcut
+          ? `https://drive.google.com/file/d/${effectiveId}/view`
+          : item.webViewLink || `https://drive.google.com/file/d/${effectiveId}/view`
+        const downloadUrl = `https://drive.google.com/uc?export=download&id=${effectiveId}`
+        const parsed = parseCertificateFileName(item.name, kegiatan, tahun)
 
         records.push({
-          id: `drive-${item.id}`,
-          name: cleanParticipantNameFromFileName(item.name),
-          kegiatan,
-          tahun: tahun || extractYearFromText(kegiatan) || 'Lainnya',
+          id: `drive-${effectiveId}`,
+          name: parsed.name,
+          kegiatan: parsed.kegiatan,
+          tahun: parsed.tahun,
           fileName: item.name,
           viewUrl,
           downloadUrl,
